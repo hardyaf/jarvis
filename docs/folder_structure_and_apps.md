@@ -1,4 +1,4 @@
-# Moltbot Folder Structure and Required Applications
+﻿# Jarvis Folder Structure and Required Applications
 
 ## Goal
 
@@ -13,7 +13,7 @@ Keep the codebase modular enough that:
 # Recommended top-level repo structure
 
 ```text
-moltbot/
+Jarvis/
   README.md
   .gitignore
   .env.example
@@ -157,7 +157,7 @@ moltbot/
 If the full structure feels too big initially, start with this trimmed version:
 
 ```text
-moltbot/
+Jarvis/
   README.md
   .env
   requirements.txt
@@ -401,3 +401,4 @@ Add more later for:
 - local model URL
 - calendar credentials
 - Enphase credentials
+

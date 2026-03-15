@@ -1,4 +1,4 @@
-# Moltbot Codex Starter Docs
+﻿# Jarvis Codex Starter Docs
 
 Files included:
 
@@ -23,3 +23,4 @@ Files included:
    - testing and logging reminders
 
 These are intended to be handed to Codex as project-planning inputs before coding begins.
+

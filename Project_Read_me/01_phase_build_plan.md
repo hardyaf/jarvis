@@ -1,4 +1,4 @@
-# Moltbot Build Plan
+﻿# Jarvis Build Plan
 
 ## Project goal
 
@@ -38,7 +38,7 @@ That keeps the code portable as we move from cloud-backed proof of concept to hy
 
 ---
 
-# Phase 1 — Desktop proof of concept
+# Phase 1 - Desktop proof of concept
 
 ## Hardware
 Run everything on the existing desktop:
@@ -141,7 +141,7 @@ Do not try to complete these yet:
 
 ---
 
-# Phase 2 — Hybrid home pilot
+# Phase 2 - Hybrid home pilot
 
 Phase 2 moves from "desktop experiment" to "usable in the house".
 
@@ -173,6 +173,7 @@ Phase 2 moves from "desktop experiment" to "usable in the house".
 - logs and health checks
 - backups of SQLite
 - local cache for important data
+- always-on mode policy: read Google Calendar live when internet is available, and keep a daily offline calendar cache refresh as fallback for outages
 
 ### 4. Privacy model
 - wake-word or push-to-talk gating
@@ -185,11 +186,11 @@ Phase 2 moves from "desktop experiment" to "usable in the house".
 - interfaces are portable
 - tool layer is stable
 - cloud/local switching is real, not theoretical
-- 1–2 rooms can work without redesign
+- 1-2 rooms can work without redesign
 
 ---
 
-# Completed product — Long-term vision
+# Completed product - Long-term vision
 
 ## House architecture
 A modular home operating system with the following layers:
@@ -261,7 +262,7 @@ Routes requests to:
 # Migration strategy
 
 ## What should carry over from phase 1
-Target at least 80–90% code reuse by keeping these stable:
+Target at least 80-90% code reuse by keeping these stable:
 - folder structure
 - tool contracts
 - DB schema
@@ -295,3 +296,5 @@ Use the current desktop to build a **single-machine development stack** with:
   - device stub / LED control
 
 Once that works, add voice.
+
+

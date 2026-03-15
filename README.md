@@ -1,6 +1,6 @@
-# Moltbot
+﻿# Jarvis
 
-Moltbot is a modular home-assistant project designed to start as a desktop proof of concept and grow into an always-on home system with local/cloud AI switching.
+Jarvis is a modular home-assistant project designed to start as a desktop proof of concept and grow into an always-on home system with local/cloud AI switching.
 
 ## Phase 1 goals
 - Calendar summary generation
@@ -19,12 +19,87 @@ python -m venv .venv
 
 pip install -r requirements.txt
 copy .env.example .env
-python run.py
+python scripts/run_jarvis_stack.py
 ```
 
 Open:
 - API docs: `http://127.0.0.1:8000/docs`
 - Health check: `http://127.0.0.1:8000/health`
 
+## Discord milestone 1
+1. Set these values in `.env`:
+   - `DISCORD_ENABLED=true`
+   - `DISCORD_BOT_TOKEN=<your bot token>`
+   - Optional: `DISCORD_PERMISSIONS_PATH=permissions/discord_permissions.yaml`
+2. Enable `Message Content Intent` for your bot in the Discord Developer Portal.
+3. Put guild/channel/user/role policy in [permissions/discord_permissions.yaml](permissions/discord_permissions.yaml).
+   - Use `defaults.allowed_guild_ids` for strict server allowlist.
+4. Keep `.env` for secrets and runtime toggles only.
+5. Start the bot:
+
+```bash
+python scripts/run_discord_bot.py
+```
+
+Supported commands:
+- `!add milk to groceries`
+- `!show groceries`
+- `!get list groceries`
+
+## Permissions config model
+Use YAML for readable integration policy and .env for secrets.
+
+Files:
+- [permissions/discord_permissions.yaml](permissions/discord_permissions.yaml)
+- [permissions/google_permissions.yaml](permissions/google_permissions.yaml)
+
+Google notes:
+- Gmail and Calendar support multi-account entries via `accounts`.
+- Person routing for calendar uses `calendar.people[]` with `account_key`.
+- Keep OAuth secrets in `.env` and reference them in YAML with `${VAR_NAME}`.
+- Lists persist in local SQLite.
+- Calendar and Gmail data are live-read from Google APIs (not persisted locally by default).
+- Optional local NLU fallback can parse fuzzy calendar command text via Ollama.
+
+Validate config:
+- `python scripts/validate_permissions.py`
+- Discord command reference: `docs/jarvis_discord_commands.md`
+
+Google Calendar live read:
+1. Fill `.env` Google OAuth values:
+   - `GOOGLE_OAUTH_CLIENT_ID`
+   - `GOOGLE_OAUTH_CLIENT_SECRET`
+   - optional `GOOGLE_OAUTH_PROJECT_ID`
+   - Or set `oauth.client_credentials_file` in `permissions/google_permissions.yaml`
+2. In `permissions/google_permissions.yaml`, set:
+   - `calendar.enabled: true`
+   - at least one calendar account under `calendar.accounts`
+   - `calendar.people` bindings (`person_name` -> `calendar_id` + `account_key`)
+3. Start Discord bot and use calendar commands directly (live Google reads).
+4. Optional connectivity check:
+   - `python scripts/run_google_calendar_sync.py --dry-run`
+
+Local NLU fallback (optional, recommended):
+1. Install Ollama: https://ollama.com/download
+2. Pull a small local model (example):
+   - `ollama pull qwen2.5:3b`
+3. Keep these in `.env` (defaults already set in `.env.example`):
+   - `LOCAL_NLU_ENABLED=true`
+   - `LOCAL_NLU_MODEL=qwen2.5:3b`
+   - `LOCAL_MODEL_URL=http://127.0.0.1:11434`
+4. Start Ollama before running Jarvis.
+
+Always-on stack launcher:
+1. Configure `.env` (optional defaults already set):
+   - `OLLAMA_AUTO_START=true`
+   - `OLLAMA_START_COMMAND=ollama serve`
+2. Run:
+   - `python scripts/run_jarvis_stack.py` (always starts API; starts Discord when `DISCORD_ENABLED=true`)
+3. Optional modes:
+   - `python scripts/run_jarvis_stack.py --api`
+   - `python scripts/run_jarvis_stack.py --discord`
+   - `python scripts/run_jarvis_stack.py --no-ollama-autostart`
+
 ## Project structure
 See the `/docs` folder for architecture, phases, and DB notes.
+

@@ -1,0 +1,12 @@
+version: 1
+defaults:
+  command_prefix: "!"
+  require_prefix: true
+  allowed_guild_ids: [1000]
+  allowed_channel_ids: [100]
+guilds:
+  - guild_id: 1
+    command_prefix: "$"
+    require_prefix: false
+    allowed_guild_ids: [1]
+    allowed_channel_ids: [200]

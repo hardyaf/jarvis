@@ -9,3 +9,7 @@ discord.py
 rich
 pytest
 pytest-asyncio
+pyyaml
+google-api-python-client
+google-auth-oauthlib
+tzdata

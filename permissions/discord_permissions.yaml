@@ -1,0 +1,26 @@
+version: 1
+
+defaults:
+  command_prefix: "!"
+  require_prefix: false
+  allow_direct_messages: false
+
+  # Strict server allowlist: only these guild IDs are accepted.
+  allowed_guild_ids:
+    - 948294278109626428
+
+  # Optional global channel restrictions. Keep empty and set per-guild below.
+  allowed_channel_ids: []
+  allowed_role_ids: []
+  allowed_user_ids: []
+  denied_user_ids: []
+
+guilds:
+  - guild_id: 948294278109626428
+    guild_name: "Hardy_House"
+    require_prefix: false
+    allowed_channel_ids:
+      - 1482806445698318519
+    allowed_role_ids: []
+    allowed_user_ids: []
+    denied_user_ids: []

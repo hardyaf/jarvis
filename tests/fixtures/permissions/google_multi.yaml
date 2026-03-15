@@ -1,0 +1,21 @@
+version: 1
+oauth:
+  client_id: "abc"
+  client_secret: "def"
+gmail:
+  accounts:
+    - account_key: "family_primary"
+      account_email: "family@example.com"
+      enabled: true
+    - account_key: "work"
+      account_email: "work@example.com"
+      enabled: true
+calendar:
+  accounts:
+    - account_key: "family_primary"
+      account_email: "family@example.com"
+      enabled: true
+  people:
+    - person_name: "Natasha"
+      calendar_id: "natasha@example.com"
+      account_key: "family_primary"

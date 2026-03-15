@@ -1,2 +1,3 @@
-class MoltbotError(Exception):
+﻿class JarvisError(Exception):
     pass
+

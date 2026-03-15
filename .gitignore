@@ -5,6 +5,8 @@ __pycache__/
 *.pyd
 .venv/
 .pytest_cache/
+pytest-cache-files-*/
+tmp*/
 .mypy_cache/
 
 # Environment
@@ -14,6 +16,9 @@ __pycache__/
 data/app.db
 data/logs/
 data/backups/
+data/google_tokens.json
+permissions/*google_credentials*.json
+permissions/*client_secret*.json
 
 # OS / editor
 .vscode/

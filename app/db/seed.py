@@ -1,5 +1,5 @@
 from app.db.connection import init_db, session_scope
-from app.db.models import List, ListItem, Recipe, RecipeIngredient, CalendarEvent
+from app.db.models import List, ListItem, Recipe, RecipeIngredient
 
 def seed():
     init_db()
@@ -21,12 +21,6 @@ def seed():
                 RecipeIngredient(recipe_id=recipe.id, ingredient_name="chicken"),
                 RecipeIngredient(recipe_id=recipe.id, ingredient_name="rice"),
                 RecipeIngredient(recipe_id=recipe.id, ingredient_name="spinach"),
-            ])
-
-        if not session.query(CalendarEvent).filter(CalendarEvent.person_name == "Natasha").first():
-            session.add_all([
-                CalendarEvent(person_name="Natasha", title="County meeting", start_at="2026-03-16 10:00"),
-                CalendarEvent(person_name="Theo", title="Soccer practice", start_at="2026-03-16 17:00"),
             ])
 
 if __name__ == "__main__":

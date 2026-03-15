@@ -1,14 +1,19 @@
-# Moltbot SQLite Database Structure
+﻿# Jarvis SQLite Database Structure
 
 ## Design goals
 
 The phase 1 database should:
 - stay simple
-- support lists, recipes, calendar cache, devices, and logging
+- support lists, recipes, optional calendar cache, devices, and logging
 - preserve enough structure for phase 2 reuse
 - avoid overengineering
 
 SQLite is fine for phase 1 and likely for phase 2 as well.
+
+Current policy:
+- lists persist in SQLite
+- calendar/email are live-read from providers by default
+- calendar cache tables are reserved for future always-on offline fallback mode
 
 ---
 
@@ -20,7 +25,7 @@ Core domains:
 - recipes and recipe ingredients
 - devices and device targets
 - provider settings and routing rules
-- calendar event cache
+- optional calendar event cache (offline fallback)
 - conversation / command logs
 - notifications and reminders
 - permissions
@@ -439,3 +444,4 @@ Then add:
 - optional Postgres if concurrency becomes important
 
 SQLite is fine until you actually hit a limit.
+

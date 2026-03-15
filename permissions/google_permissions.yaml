@@ -1,0 +1,82 @@
+version: 1
+
+oauth:
+  # Keep secrets in .env and reference with ${VAR_NAME}.
+  client_id: "${GOOGLE_OAUTH_CLIENT_ID}"
+  client_secret: "${GOOGLE_OAUTH_CLIENT_SECRET}"
+  # Optional fallback to a Google OAuth client JSON file.
+  client_credentials_file: "permissions/hardyaf_google_credentials.json"
+  project_id: "${GOOGLE_OAUTH_PROJECT_ID}"
+  redirect_uri: "${GOOGLE_OAUTH_REDIRECT_URI}"
+  token_store_path: "data/google_tokens.json"
+  scopes:
+    - "https://www.googleapis.com/auth/calendar.readonly"
+    - "https://www.googleapis.com/auth/calendar.events"
+    - "https://www.googleapis.com/auth/gmail.readonly"
+
+gmail:
+  enabled: true
+  account_email: "terpstra.nj@gmail.com"
+  allowed_senders: []
+  blocked_senders: []
+  allowed_labels:
+    - "INBOX"
+  # Multi-account mode (recommended long-term).
+  # When accounts are defined, Jarvis will use these entries.
+  accounts:
+    - account_key: "natasha"
+      account_email: "terpstra.nj@gmail.com"
+      enabled: true
+      allowed_senders: []
+      blocked_senders: []
+      allowed_labels:
+        - "INBOX"
+    - account_key: "alex"
+      account_email: "hardyaf@gmail.com"
+      enabled: true
+      allowed_senders: []
+      blocked_senders: []
+      allowed_labels:
+        - "INBOX"
+    - account_key: "shared"
+      account_email: ""
+      enabled: false
+      allowed_senders: []
+      blocked_senders: []
+      allowed_labels:
+        - "INBOX"
+
+calendar:
+  enabled: true
+  account_email: "terpstra.nj@gmail.com"
+  default_person_name: "Alex"
+  default_timezone: "America/New_York"
+  sync_window_days: 7
+  people:
+    - person_name: "Natasha"
+      calendar_id: "terpstra.nj@gmail.com"
+      account_key: "natasha"
+    - person_name: "Alex"
+      calendar_id: "hardyaf@gmail.com"
+      account_key: "alex"
+  readable_calendar_ids: []
+  writable_calendar_ids: []
+  accounts:
+    - account_key: "natasha"
+      account_email: "terpstra.nj@gmail.com"
+      enabled: true
+      default_timezone: "America/New_York"
+      readable_calendar_ids: []
+      writable_calendar_ids: []
+    - account_key: "alex"
+      account_email: "hardyaf@gmail.com"
+      enabled: true
+      default_timezone: "America/New_York"
+      readable_calendar_ids: []
+      writable_calendar_ids: []
+    - account_key: "shared"
+      account_email: ""
+      enabled: false
+      default_timezone: "America/New_York"
+      readable_calendar_ids: []
+      writable_calendar_ids: []

@@ -1,4 +1,4 @@
-# Moltbot Project Gaps, Risks, and Missing Pieces
+﻿# Jarvis Project Gaps, Risks, and Missing Pieces
 
 This file is a catch-all for things that are easy to overlook when starting the proof of concept.
 
@@ -335,3 +335,15 @@ The system should be able to answer this question for every interaction:
 > What came in, how was it classified, what tool/provider was used, and why?
 
 If that remains visible, the project will stay debuggable as it grows.
+
+---
+
+# 21. Calendar/email data mode policy
+
+Recommended policy:
+- calendar and email should be live-read first from provider APIs
+- lists should remain persistent in local SQLite
+- in always-on mode, add a once-daily calendar cache refresh for offline fallback
+
+This keeps day-to-day behavior fresh while still giving the household a degraded mode during internet outages.
+

@@ -1,2 +1,1 @@
-python app/db/seed.py
-python run.py
+python scripts/run_jarvis_stack.py
