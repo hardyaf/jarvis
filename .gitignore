@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+.pytest_cache/
+.mypy_cache/
+
+# Environment
+.env
+
+# Local data
+data/app.db
+data/logs/
+data/backups/
+
+# OS / editor
+.vscode/
+.DS_Store
+Thumbs.db

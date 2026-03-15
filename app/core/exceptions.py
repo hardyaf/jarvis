@@ -1,0 +1,2 @@
+class MoltbotError(Exception):
+    pass
