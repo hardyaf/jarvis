@@ -1,6 +1,7 @@
 import logging
 import re
 import time
+from pathlib import Path
 
 import discord
 from discord.ext import commands
@@ -14,6 +15,7 @@ from app.services.permissions.service import (
     load_discord_permissions,
     resolve_discord_policy,
 )
+from app.services.runtime.process_guard import InstanceLock
 from app.schemas.api import AskRequest
 
 
@@ -43,7 +45,13 @@ def _is_cancel_command(text: str) -> bool:
 
 
 def _looks_like_new_command(text: str) -> bool:
-    return bool(re.match(r"^(add|show|get|view|help|commands)\b", text.strip(), flags=re.IGNORECASE))
+    return bool(
+        re.match(
+            r"^(add|remove|delete|mark|undo|reopen|clear|empty|show|get|view|help|commands)\b",
+            text.strip(),
+            flags=re.IGNORECASE,
+        )
+    )
 
 
 def _is_message_allowed(message: discord.Message, policy: ResolvedDiscordPolicy) -> bool:
@@ -95,7 +103,9 @@ def _list_items_text(result: dict) -> str:
         item_text = item.get("item_text", "").strip() or "(blank)"
         quantity = item.get("quantity")
         suffix = f" ({quantity})" if quantity else ""
-        lines.append(f"{idx}. {item_text}{suffix}")
+        status = str(item.get("status") or "open").strip().lower()
+        status_suffix = " [done]" if status == "done" else ""
+        lines.append(f"{idx}. {item_text}{suffix}{status_suffix}")
 
     body = "\n".join(lines)
     # Discord max message length is 2000 characters.
@@ -115,6 +125,11 @@ def _format_milestone_help(prefix: str, allow_unprefixed: bool) -> str:
         "Jarvis supports list and calendar commands.\n"
         f"{command_hint}\n"
         f"- `{prefix}add milk to groceries`\n"
+        f"- `{prefix}remove milk from groceries`\n"
+        f"- `{prefix}mark milk as done in groceries`\n"
+        f"- `{prefix}undo milk in groceries`\n"
+        f"- `{prefix}clear groceries`\n"
+        f"- `{prefix}delete list groceries`\n"
         f"- `{prefix}show groceries`\n"
         f"- `{prefix}get list groceries`\n"
         f"- `{prefix}view daily calendar`\n"
@@ -148,8 +163,87 @@ def _format_router_result(command_text: str, routed: dict, prefix: str, allow_un
             f"Added `{item_text}`{quantity_suffix} to **{list_name}**."
         )
 
+    if tool == "lists.add_list_items_batch":
+        list_name = result.get("list_name", "list")
+        items = result.get("items") or []
+        count = int(result.get("count", len(items)))
+        preview = ", ".join(f"`{str(item).strip()}`" for item in items[:5] if str(item).strip())
+        if count > 5:
+            preview = f"{preview}, ..."
+        details = f"\nAdded {preview}" if preview else ""
+        return (
+            f"Received: `{command_text}`\n"
+            f"Added {count} item(s) to **{list_name}**.{details}"
+        )
+
     if tool == "lists.get_list_items":
         return f"Received: `{command_text}`\n{_list_items_text(result)}"
+
+    if tool == "lists.remove_list_item":
+        list_name = result.get("list_name", "list")
+        item_text = result.get("item_text", "").strip() or "item"
+        removed_count = int(result.get("removed_count", 0))
+        if removed_count > 0:
+            return (
+                f"Received: `{command_text}`\n"
+                f"Removed `{item_text}` from **{list_name}** ({removed_count} item(s))."
+            )
+        return (
+            f"Received: `{command_text}`\n"
+            f"I couldn't find `{item_text}` in **{list_name}**."
+        )
+
+    if tool == "lists.mark_list_item_complete":
+        list_name = result.get("list_name", "list")
+        item_text = result.get("item_text", "").strip() or "item"
+        matched_count = int(result.get("matched_count", 0))
+        updated_count = int(result.get("updated_count", 0))
+        if matched_count <= 0:
+            return f"Received: `{command_text}`\nI couldn't find `{item_text}` in **{list_name}**."
+        if updated_count <= 0:
+            return f"Received: `{command_text}`\n`{item_text}` is already marked done in **{list_name}**."
+        return (
+            f"Received: `{command_text}`\n"
+            f"Marked `{item_text}` as done in **{list_name}** ({updated_count} item(s))."
+        )
+
+    if tool == "lists.mark_list_item_open":
+        list_name = result.get("list_name", "list")
+        item_text = result.get("item_text", "").strip() or "item"
+        matched_count = int(result.get("matched_count", 0))
+        updated_count = int(result.get("updated_count", 0))
+        if matched_count <= 0:
+            return f"Received: `{command_text}`\nI couldn't find `{item_text}` in **{list_name}**."
+        if updated_count <= 0:
+            return f"Received: `{command_text}`\n`{item_text}` is already open in **{list_name}**."
+        return (
+            f"Received: `{command_text}`\n"
+            f"Marked `{item_text}` as open in **{list_name}** ({updated_count} item(s))."
+        )
+
+    if tool == "lists.clear_list_items":
+        list_name = result.get("list_name", "list")
+        removed_count = int(result.get("removed_count", 0))
+        filter_status = str(result.get("filter_status") or "").strip().lower()
+        if filter_status in {"open", "done"}:
+            scope = f"{filter_status} item(s)"
+        else:
+            scope = "item(s)"
+        return (
+            f"Received: `{command_text}`\n"
+            f"Cleared {removed_count} {scope} from **{list_name}**."
+        )
+
+    if tool == "lists.delete_list":
+        list_name = result.get("list_name", "list")
+        status = str(result.get("status") or "").strip().lower()
+        removed_item_count = int(result.get("removed_item_count", 0))
+        if status == "not_found":
+            return f"Received: `{command_text}`\nI couldn't find a list named **{list_name}**."
+        return (
+            f"Received: `{command_text}`\n"
+            f"Deleted **{list_name}** and removed {removed_item_count} item(s)."
+        )
 
     if tool == "calendar.get_calendar_view":
         return f"Received: `{command_text}`\n{result.get('summary', 'No calendar data found.')}"
@@ -297,6 +391,19 @@ def run_discord_bot() -> None:
     if not settings.discord_bot_token:
         raise RuntimeError("DISCORD_BOT_TOKEN is required to run the Discord bot.")
 
-    init_db()
-    bot = build_bot()
-    bot.run(settings.discord_bot_token)
+    runtime_dir = Path(settings.database_path).expanduser()
+    if not runtime_dir.is_absolute():
+        runtime_dir = (Path.cwd() / runtime_dir).resolve()
+    runtime_dir = runtime_dir.parent / "runtime"
+
+    bot_lock = InstanceLock(name="jarvis_discord_bot", runtime_dir=runtime_dir)
+    acquired, message = bot_lock.acquire()
+    if not acquired:
+        raise RuntimeError(message or "Discord bot instance already running.")
+
+    try:
+        init_db()
+        bot = build_bot()
+        bot.run(settings.discord_bot_token)
+    finally:
+        bot_lock.release()

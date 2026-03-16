@@ -1,4 +1,8 @@
 from app.tools.calendar import service
+from pathlib import Path
+
+
+FIXTURES = Path("tests/fixtures/permissions")
 
 
 def test_get_calendar_view_reads_live_for_all_named_people(monkeypatch):
@@ -38,6 +42,12 @@ def test_get_calendar_view_reads_live_for_all_named_people(monkeypatch):
     assert "All named calendars (weekly):" in result["summary"]
     assert "- Alex: Sprint Sync on 16-Mar-2026 10:00am (Monday)" in result["summary"]
     assert "- Natasha: No events found in this range." in result["summary"]
+
+
+def test_resolve_calendar_people_handles_possessive_name(monkeypatch):
+    monkeypatch.setattr(service.settings, "google_permissions_path", str(FIXTURES / "google_multi.yaml"))
+    people = service._resolve_calendar_people("Natasha's")
+    assert people == ["Natasha"]
 
 
 def test_get_calendar_view_single_person_handles_live_error(monkeypatch):
@@ -132,6 +142,72 @@ def test_add_calendar_event_scope_error_returns_friendly_message(monkeypatch):
 
     assert result["status"] == "error"
     assert "read-only permission" in result["message"]
+
+
+def test_add_calendar_event_invalid_start_prompts_for_followup(monkeypatch):
+    def fake_create_google_calendar_event(**kwargs):
+        raise RuntimeError(
+            "Invalid start date/time. Use '2026-03-20 14:30' or ISO."
+        )
+
+    monkeypatch.setattr(service, "create_google_calendar_event", fake_create_google_calendar_event)
+
+    result = service.add_calendar_event(
+        title="Team Sync",
+        subject="Weekly update",
+        invitees=["hardyaf@gmail.com"],
+        start_at="sometime tomorrow maybe",
+        person_name="Alex",
+    )
+
+    assert result["status"] == "needs_input"
+    assert result["pending_action"] == "calendar.add_calendar_event"
+    assert result["missing_fields"] == ["start_at"]
+    assert "start date/time" in result["question"]
+
+
+def test_add_calendar_event_end_must_be_after_start_prompts_for_followup(monkeypatch):
+    def fake_create_google_calendar_event(**kwargs):
+        raise RuntimeError("End date/time must be after start date/time.")
+
+    monkeypatch.setattr(service, "create_google_calendar_event", fake_create_google_calendar_event)
+
+    result = service.add_calendar_event(
+        title="Team Sync",
+        subject="Weekly update",
+        invitees=["hardyaf@gmail.com"],
+        start_at="2026-03-20 19:30",
+        end_at="2026-03-20 18:30",
+        person_name="Alex",
+    )
+
+    assert result["status"] == "needs_input"
+    assert result["pending_action"] == "calendar.add_calendar_event"
+    assert result["missing_fields"] == ["end_at"]
+    assert "How long is the meeting?" in result["question"]
+
+
+def test_add_calendar_event_invalid_end_prompts_for_duration(monkeypatch):
+    def fake_create_google_calendar_event(**kwargs):
+        raise RuntimeError(
+            "Invalid end date/time. Use duration like '1 hour' or end time like '7pm'."
+        )
+
+    monkeypatch.setattr(service, "create_google_calendar_event", fake_create_google_calendar_event)
+
+    result = service.add_calendar_event(
+        title="Team Sync",
+        subject="Weekly update",
+        invitees=["hardyaf@gmail.com"],
+        start_at="2026-03-20 19:30",
+        end_at="sometime after",
+        person_name="Alex",
+    )
+
+    assert result["status"] == "needs_input"
+    assert result["pending_action"] == "calendar.add_calendar_event"
+    assert result["missing_fields"] == ["end_at"]
+    assert "How long is the meeting?" in result["question"]
 
 
 def test_add_calendar_event_asks_for_meridiem_when_time_is_ambiguous(monkeypatch):

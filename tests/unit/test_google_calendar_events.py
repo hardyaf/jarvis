@@ -65,6 +65,13 @@ def test_parse_user_datetime_accepts_iso_with_at_keyword():
     assert parsed.minute == 0
 
 
+def test_parse_user_datetime_accepts_spaced_meridiem():
+    parsed = _parse_user_datetime("This Tuesday at 6:00 p m", "America/New_York")
+    assert parsed is not None
+    assert parsed.hour == 22
+    assert parsed.minute == 0
+
+
 def test_parse_user_datetime_accepts_relative_tomorrow_with_meridiem():
     tz_name = "America/New_York"
     tz = ZoneInfo(tz_name)
@@ -121,6 +128,32 @@ def test_build_event_body_defaults_to_one_hour_duration():
     )
     assert body["start"]["dateTime"] == "2026-03-20T18:00:00Z"
     assert body["end"]["dateTime"] == "2026-03-20T19:00:00Z"
+
+
+def test_build_event_body_accepts_duration_end_text():
+    body = _build_event_body(
+        title="Sprint Sync",
+        subject="Weekly update",
+        invitees=["a@x.com"],
+        start_at="2026-03-20 14:00",
+        end_at="90 minutes",
+        timezone_name="America/New_York",
+    )
+    assert body["start"]["dateTime"] == "2026-03-20T18:00:00Z"
+    assert body["end"]["dateTime"] == "2026-03-20T19:30:00Z"
+
+
+def test_build_event_body_accepts_time_only_end_text():
+    body = _build_event_body(
+        title="Sprint Sync",
+        subject="Weekly update",
+        invitees=["a@x.com"],
+        start_at="2026-03-20 14:00",
+        end_at="7pm",
+        timezone_name="America/New_York",
+    )
+    assert body["start"]["dateTime"] == "2026-03-20T18:00:00Z"
+    assert body["end"]["dateTime"] == "2026-03-20T23:00:00Z"
 
 
 def test_build_event_body_flags_ambiguous_relative_time():

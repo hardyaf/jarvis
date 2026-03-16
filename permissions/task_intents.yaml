@@ -1,0 +1,60 @@
+version: 1
+
+# Lightweight intent classifier rules.
+# - `priority`: higher wins first.
+# - `patterns`: case-insensitive regex list.
+# Keep these rules focused and fast for real-time house commands.
+intents:
+  calendar_add_event:
+    priority: 100
+    patterns:
+      - "\\b(add|create|make|schedule)\\b.*\\bcal(?:e|a)ndar\\s+event\\b"
+      - "\\b(add|create|make|schedule)\\b.*\\b(event|meeting|appointment)\\b.*\\bcal(?:e|a)ndar\\b"
+      - "\\b(add|create|make|schedule)\\b.*\\b(event|meeting|appointment)\\b.*\\binvite\\b"
+
+  calendar_view:
+    priority: 90
+    patterns:
+      - "\\bmy day\\b"
+      - "\\b(view|show|get|display)\\b.*\\bcal(?:e|a)ndar\\b"
+
+  recipe_lookup:
+    priority: 80
+    patterns:
+      - "\\brecipe\\b.*\\bwith\\b"
+
+  list_add:
+    priority: 70
+    patterns:
+      - "\\b(add|put)\\b.*\\b(to|on|onto|into|in)\\b"
+      - "^add\\b"
+
+  list_get:
+    priority: 60
+    patterns:
+      - "^(show|get|display)\\b.*\\blist\\b"
+      - "^(show|get|display)\\b"
+
+  list_remove:
+    priority: 65
+    patterns:
+      - "\\b(remove|delete|drop)\\b.*\\b(from|off)\\b"
+      - "^(remove|delete)\\b"
+
+  list_mark_complete:
+    priority: 68
+    patterns:
+      - "\\bmark\\b.*\\b(done|complete|completed)\\b"
+      - "\\bmark\\b.*\\bas\\s+(done|complete|completed)\\b"
+
+  list_mark_open:
+    priority: 67
+    patterns:
+      - "\\bmark\\b.*\\b(open|incomplete)\\b"
+      - "^(undo|reopen)\\b"
+
+  list_clear:
+    priority: 66
+    patterns:
+      - "^(clear|empty)\\b.*\\b(groceries|shopping|todo|to-do|tasks?|list)\\b"
+      - "^(clear|empty)\\b.*\\b(from|in)\\b"

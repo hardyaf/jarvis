@@ -17,6 +17,7 @@ data/app.db
 data/logs/
 data/backups/
 data/google_tokens.json
+data/runtime/
 permissions/*google_credentials*.json
 permissions/*client_secret*.json
 

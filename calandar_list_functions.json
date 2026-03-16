@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "name": "calendar",
+      "priority": 100,
+      "patterns": [
+        "\\bcal(?:e|a)ndar\\b",
+        "\\b(my day|schedule|appointment|meeting|event)\\b"
+      ],
+      "intents": [
+        {
+          "name": "calendar_add_event",
+          "priority": 100,
+          "patterns": [
+            "\\b(add|create|make|schedule)\\b.*\\bcal(?:e|a)ndar\\s+event\\b",
+            "\\b(add|create|make|schedule)\\b.*\\b(event|meeting|appointment)\\b.*\\bcal(?:e|a)ndar\\b"
+          ]
+        },
+        {
+          "name": "calendar_view",
+          "priority": 90,
+          "patterns": [
+            "\\bmy day\\b",
+            "\\b(view|show|get|display)\\b.*\\bcal(?:e|a)ndar\\b"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "list",
+      "priority": 90,
+      "patterns": [
+        "\\blist\\b",
+        "\\b(groceries|shopping|todo|to-do|tasks?)\\b",
+        "\\b(add|put|show|get|view|display|remove|delete|drop|mark|complete|done|undo|reopen|clear|empty)\\b"
+      ],
+      "intents": [
+        {
+          "name": "list_add",
+          "priority": 100,
+          "patterns": [
+            "\\b(add|put)\\b.*\\b(to|on|onto|into|in)\\b",
+            "^add\\b"
+          ]
+        },
+        {
+          "name": "list_get",
+          "priority": 90,
+          "patterns": [
+            "^(show|get|display)\\b.*\\blist\\b",
+            "^(show|get|display)\\b"
+          ]
+        },
+        {
+          "name": "list_remove",
+          "priority": 95,
+          "patterns": [
+            "\\b(remove|delete|drop)\\b.*\\b(from|off)\\b",
+            "^(remove|delete)\\b"
+          ]
+        },
+        {
+          "name": "list_mark_complete",
+          "priority": 94,
+          "patterns": [
+            "\\bmark\\b.*\\b(done|complete|completed)\\b",
+            "\\bmark\\b.*\\bas\\s+(done|complete|completed)\\b"
+          ]
+        },
+        {
+          "name": "list_mark_open",
+          "priority": 93,
+          "patterns": [
+            "\\bmark\\b.*\\b(open|incomplete)\\b",
+            "^(undo|reopen)\\b"
+          ]
+        },
+        {
+          "name": "list_clear",
+          "priority": 92,
+          "patterns": [
+            "^(clear|empty)\\b.*\\b(groceries|shopping|todo|to-do|tasks?|list)\\b",
+            "^(clear|empty)\\b.*\\b(from|in)\\b"
+          ]
+        },
+        {
+          "name": "list_delete",
+          "priority": 91,
+          "patterns": [
+            "^(delete|remove|drop)\\b.*\\blist\\b",
+            "^(delete|remove|drop)\\s+\\S.*\\s+list$"
+          ]
+        }
+      ]
+    }
+  ]
+}

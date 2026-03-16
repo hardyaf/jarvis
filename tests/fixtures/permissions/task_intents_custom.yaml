@@ -1,0 +1,10 @@
+version: 1
+intents:
+  list_add:
+    priority: 100
+    patterns:
+      - "\\bstash\\b.*\\bin\\b"
+  calendar_add_event:
+    priority: 90
+    patterns:
+      - "\\bbook\\b.*\\bcal(?:e|a)ndar\\b"

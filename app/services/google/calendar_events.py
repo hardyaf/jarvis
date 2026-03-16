@@ -154,18 +154,17 @@ def _build_event_body(
         )
 
     if end_at:
-        try:
-            end_dt = _parse_user_datetime(end_at, timezone_name)
-        except AmbiguousMeridiemError as exc:
-            raise RuntimeError(
-                f"{AMBIGUOUS_MERIDIEM_PREFIX}end_at|{end_at.strip()}"
-            ) from exc
+        end_dt = _parse_end_datetime(
+            raw_end_at=end_at,
+            start_dt=start_dt,
+            timezone_name=timezone_name,
+        )
     else:
         end_dt = None
     if end_at and end_dt is None:
         raise RuntimeError(
-            "Invalid end date/time. Use '2026-03-20 15:30', '2026-03-17 9pm', "
-            "'20-Mar-2026 9:00pm', 'tomorrow at 7:30pm', 'this week wednesday at 7pm', "
+            "Invalid end date/time. Use duration like '1 hour' or '90 minutes', "
+            "an end time like '7pm', or full date/time like '2026-03-20 15:30', "
             "or ISO '2026-03-20T15:30:00-04:00'."
         )
     if end_dt is None:
@@ -187,6 +186,44 @@ def _build_event_body(
             "timeZone": timezone_name,
         },
     }
+
+
+def _parse_end_datetime(
+    raw_end_at: str,
+    start_dt: datetime,
+    timezone_name: str,
+) -> datetime | None:
+    value = raw_end_at.strip()
+    if not value:
+        return None
+
+    try:
+        parsed = _parse_user_datetime(value, timezone_name)
+    except AmbiguousMeridiemError as exc:
+        raise RuntimeError(
+            f"{AMBIGUOUS_MERIDIEM_PREFIX}end_at|{value}"
+        ) from exc
+    if parsed is not None:
+        return parsed
+
+    duration = _parse_duration_text(value)
+    if duration is not None:
+        return start_dt + duration
+
+    try:
+        time_only = _parse_time_only_end_datetime(
+            raw_value=value,
+            start_dt=start_dt,
+            timezone_name=timezone_name,
+        )
+    except AmbiguousMeridiemError as exc:
+        raise RuntimeError(
+            f"{AMBIGUOUS_MERIDIEM_PREFIX}end_at|{value}"
+        ) from exc
+    if time_only is not None:
+        return time_only
+
+    return None
 
 
 def _resolve_invitee_emails(
@@ -274,6 +311,9 @@ def _binding_email(binding, account_by_key: dict[str, Any]) -> str | None:
 def _normalize_invitee_alias(raw_value: str) -> str:
     normalized = re.sub(r"\s+", " ", raw_value.strip())
     normalized = re.sub(r"(?i)\s+cal(?:e|a)ndar$", "", normalized).strip()
+    normalized = re.sub(r"[.,!?;:]+$", "", normalized)
+    normalized = re.sub(r"(?i)\s*['’]s$", "", normalized)
+    normalized = re.sub(r"['’]+$", "", normalized)
     return normalized
 
 
@@ -367,6 +407,11 @@ def _parse_user_datetime(raw_value: str | None, timezone_name: str) -> datetime 
 
 def _normalize_datetime_text(raw_value: str) -> str:
     normalized = re.sub(r"\s+", " ", raw_value.strip())
+    normalized = re.sub(
+        r"(?i)\b([ap])\s*\.?\s*m\.?\b",
+        lambda match: "AM" if match.group(1).lower() == "a" else "PM",
+        normalized,
+    )
     normalized = re.sub(r"(?i)\b(a\.?m\.?)\b", "AM", normalized)
     normalized = re.sub(r"(?i)\b(p\.?m\.?)\b", "PM", normalized)
     normalized = re.sub(r"(?i)(\d)(AM|PM)\b", r"\1 \2", normalized)
@@ -498,6 +543,71 @@ def _parse_time_text(raw_time: str) -> tuple[int, int] | None:
         return hour, minute
 
     return None
+
+
+def _parse_duration_text(raw_value: str) -> timedelta | None:
+    text = re.sub(r"\s+", " ", raw_value.strip().lower())
+    text = re.sub(r"^[,;:\-]+", "", text).strip()
+    text = re.sub(r"^(for|duration|length|lasts?|about|around|in)\s+", "", text).strip()
+    text = re.sub(r"[.,]$", "", text).strip()
+    if not text:
+        return None
+
+    if text in {"an hour", "a hour", "one hour"}:
+        return timedelta(hours=1)
+    if text in {"half hour", "half an hour"}:
+        return timedelta(minutes=30)
+    if text in {"quarter hour"}:
+        return timedelta(minutes=15)
+
+    total_minutes = 0.0
+    matched_any = False
+    for match in re.finditer(
+        r"(\d+(?:\.\d+)?)\s*(hours?|hrs?|hr|h|minutes?|mins?|min|m)\b",
+        text,
+    ):
+        matched_any = True
+        amount = float(match.group(1))
+        unit = match.group(2)
+        if unit.startswith(("hour", "hr", "h")):
+            total_minutes += amount * 60
+        else:
+            total_minutes += amount
+
+    if not matched_any or total_minutes <= 0:
+        return None
+    return timedelta(minutes=total_minutes)
+
+
+def _parse_time_only_end_datetime(
+    raw_value: str,
+    start_dt: datetime,
+    timezone_name: str,
+) -> datetime | None:
+    text = re.sub(r"\s+", " ", raw_value.strip())
+    text = re.sub(
+        r"(?i)^(?:to|until|by|end(?:\s+time)?(?:\s+at)?|ends?\s+at|for)\s+",
+        "",
+        text,
+    ).strip()
+    if not text:
+        return None
+
+    try:
+        local_tz = ZoneInfo(timezone_name)
+    except Exception:
+        local_tz = timezone.utc
+
+    start_local = start_dt.astimezone(local_tz)
+    parsed_time = _parse_time_text(text)
+    if parsed_time is None:
+        return None
+
+    hour, minute = parsed_time
+    end_local = start_local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if end_local <= start_local:
+        end_local = end_local + timedelta(days=1)
+    return end_local.astimezone(timezone.utc)
 
 
 def _normalize_relative_day_typos(raw_value: str) -> str:

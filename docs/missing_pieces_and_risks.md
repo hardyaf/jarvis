@@ -347,3 +347,23 @@ Recommended policy:
 
 This keeps day-to-day behavior fresh while still giving the household a degraded mode during internet outages.
 
+---
+
+# 22. Per-user language profiles and synonym registry
+
+Long-term requirement:
+- define a profile layer for each household user (for example Alex, Natasha, kids)
+- store profile-level language preferences:
+  - common phrasing style
+  - preferred names/aliases for people/devices/lists
+  - default clarification style
+- maintain a human-editable synonym registry for command/function mapping
+  - canonical command intent
+  - phrase aliases/synonyms
+  - optional per-profile overrides
+
+Why this matters:
+- avoids hardcoding phrase edge cases across router code
+- lets each person speak naturally without retraining the whole system
+- keeps command behavior explainable and auditable as the house grows
+

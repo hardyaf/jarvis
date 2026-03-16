@@ -15,6 +15,7 @@ class ListItem(Base):
     item_text = Column(String, nullable=False)
     quantity = Column(String, nullable=True)
     status = Column(String, nullable=False, default="open")
+    completed_at = Column(String, nullable=True)
 
 class Recipe(Base):
     __tablename__ = "recipes"

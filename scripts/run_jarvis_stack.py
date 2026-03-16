@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 
 from app.config import settings
 from app.services.runtime.ollama_runtime import is_ollama_healthy, start_ollama_process
+from app.services.runtime.process_guard import InstanceLock
 
 
 def parse_args() -> argparse.Namespace:
@@ -72,7 +73,30 @@ def _terminate_process(proc: subprocess.Popen, timeout: float = 10.0) -> None:
         proc.kill()
 
 
+def _discord_runtime_dir() -> Path:
+    runtime_dir = Path(settings.database_path).expanduser()
+    if not runtime_dir.is_absolute():
+        runtime_dir = (ROOT / runtime_dir).resolve()
+    return runtime_dir.parent / "runtime"
+
+
+def _is_discord_instance_running() -> bool:
+    probe_lock = InstanceLock(name="jarvis_discord_bot", runtime_dir=_discord_runtime_dir())
+    acquired, _ = probe_lock.acquire()
+    if acquired:
+        probe_lock.release()
+        return False
+    return True
+
+
 def main() -> int:
+    stack_lock = InstanceLock(name="jarvis_stack", runtime_dir=ROOT / "data" / "runtime")
+    acquired, message = stack_lock.acquire()
+    if not acquired:
+        if message:
+            print(message)
+        return 1
+
     args = parse_args()
     explicit_process_selection = args.api or args.discord
     if explicit_process_selection:
@@ -124,24 +148,44 @@ def main() -> int:
             )
         )
 
+    discord_already_running = False
+    if run_discord and _is_discord_instance_running():
+        discord_already_running = True
+        print("Discord bot already running; skipping second Discord process.")
+
     if run_discord:
-        children.append(
-            subprocess.Popen(
-                [sys.executable, "scripts/run_discord_bot.py"],
-                cwd=str(ROOT),
-                creationflags=creationflags,
+        if not discord_already_running:
+            children.append(
+                subprocess.Popen(
+                    [sys.executable, "scripts/run_discord_bot.py"],
+                    cwd=str(ROOT),
+                    creationflags=creationflags,
+                )
             )
-        )
 
     if not children:
+        if discord_already_running:
+            print("Discord is already running. Nothing else to launch.")
+            if started_ollama is not None:
+                _terminate_process(started_ollama)
+            stack_lock.release()
+            return 0
+
         print("Nothing to run. Use --api and/or --discord.")
         if started_ollama is not None:
             _terminate_process(started_ollama)
+        stack_lock.release()
         return 1
+
+    discord_state = "on"
+    if not run_discord:
+        discord_state = "off"
+    elif discord_already_running:
+        discord_state = "external"
 
     print(
         "Jarvis stack started. "
-        f"API={'on' if run_api else 'off'} Discord={'on' if run_discord else 'off'} "
+        f"API={'on' if run_api else 'off'} Discord={discord_state} "
         f"Ollama={'ok' if is_ollama_healthy(settings.local_model_url, timeout_seconds=health_seconds) else 'down'}"
     )
 
@@ -162,6 +206,7 @@ def main() -> int:
             _terminate_process(child)
         if started_ollama is not None:
             _terminate_process(started_ollama)
+        stack_lock.release()
 
     return 0
 

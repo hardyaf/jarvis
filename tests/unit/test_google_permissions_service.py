@@ -6,6 +6,7 @@ from app.services.permissions.service import (
     list_calendar_accounts,
     list_gmail_accounts,
     load_google_permissions,
+    normalize_google_person_name,
     required_google_scopes,
 )
 
@@ -37,6 +38,18 @@ def test_load_google_permissions_direct_multi_account_shape():
     account = find_google_calendar_account(config, "family_primary")
     assert account is not None
     assert account.account_email == "family@example.com"
+
+
+def test_find_google_calendar_binding_handles_possessive_input():
+    config = load_google_permissions(FIXTURES / "google_multi.yaml")
+    binding = find_google_calendar_binding(config, "Natasha's")
+    assert binding is not None
+    assert binding.person_name == "Natasha"
+
+
+def test_normalize_google_person_name_strips_possessive_and_punctuation():
+    assert normalize_google_person_name(" Alex's? ") == "Alex"
+    assert normalize_google_person_name("Natasha’s") == "Natasha"
 
 
 def test_load_google_permissions_nested_shape():

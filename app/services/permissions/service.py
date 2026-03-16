@@ -110,6 +110,15 @@ class GooglePermissionsConfig(BaseModel):
     calendar: GoogleCalendarPolicy = Field(default_factory=GoogleCalendarPolicy)
 
 
+def normalize_google_person_name(value: str) -> str:
+    normalized = re.sub(r"\s+", " ", str(value or "").strip())
+    normalized = normalized.strip(" \"'`")
+    normalized = re.sub(r"[.,!?;:]+$", "", normalized)
+    normalized = re.sub(r"(?i)\s*['’]s$", "", normalized)
+    normalized = re.sub(r"['’]+$", "", normalized)
+    return normalized.strip()
+
+
 def _resolve_env_tokens(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: _resolve_env_tokens(v) for k, v in value.items()}
@@ -279,9 +288,12 @@ def find_google_calendar_binding(
     config: GooglePermissionsConfig,
     person_name: str,
 ) -> GoogleCalendarBinding | None:
-    target = person_name.strip().lower()
+    target = normalize_google_person_name(person_name).lower()
+    if not target:
+        return None
     for binding in config.calendar.people:
-        if binding.person_name.strip().lower() == target:
+        candidate = normalize_google_person_name(binding.person_name).lower()
+        if candidate == target:
             return binding
     return None
 

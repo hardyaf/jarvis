@@ -9,7 +9,11 @@ from app.services.google.calendar_events import (
     create_google_calendar_event,
 )
 from app.services.google.calendar_sync import read_google_calendar_events
-from app.services.permissions.service import load_google_permissions
+from app.services.permissions.service import (
+    find_google_calendar_binding,
+    load_google_permissions,
+    normalize_google_person_name,
+)
 
 
 def get_calendar_summary(person_name: str | None = None):
@@ -92,26 +96,60 @@ def add_calendar_event(
     clean_title = title.strip()
     clean_subject = subject.strip()
     clean_invitees = [email.strip() for email in invitees if email and email.strip()]
+    clean_start_at = start_at.strip() if start_at else ""
+    clean_end_at = end_at.strip() if end_at else None
+    clean_person_name = person_name.strip() if person_name else None
+
+    def _needs_input_response(
+        question: str,
+        missing_fields: list[str],
+        message: str | None = None,
+    ) -> dict:
+        return {
+            "status": "needs_input",
+            "message": message or "I can create that calendar event, but I still need a few details.",
+            "question": question,
+            "missing_fields": missing_fields,
+            "pending_action": "calendar.add_calendar_event",
+            "collected": {
+                "title": clean_title or None,
+                "subject": clean_subject or None,
+                "invitees": list(clean_invitees),
+                "start_at": clean_start_at or None,
+                "end_at": clean_end_at,
+                "person_name": clean_person_name,
+            },
+        }
 
     if not clean_title:
-        return {"status": "error", "message": "Missing event title."}
+        return _needs_input_response("What should the event title be?", ["title"])
     if not clean_subject:
-        return {"status": "error", "message": "Missing event subject."}
+        return _needs_input_response(
+            "What should I put in the event description/subject?",
+            ["subject"],
+        )
     if not clean_invitees:
-        return {"status": "error", "message": "Missing invitees list."}
-    if not start_at or not start_at.strip():
-        return {"status": "error", "message": "Missing event start date/time."}
+        return _needs_input_response(
+            "Who should be invited? (comma-separated emails or names)",
+            ["invitees"],
+        )
+    if not clean_start_at:
+        return _needs_input_response(
+            "When should it start? (for example `2026-03-17 7pm`)",
+            ["start_at"],
+        )
 
     try:
         return create_google_calendar_event(
             title=clean_title,
             subject=clean_subject,
             invitees=clean_invitees,
-            start_at=start_at.strip(),
-            end_at=end_at.strip() if end_at else None,
+            start_at=clean_start_at,
+            end_at=clean_end_at,
             person_name=person_name,
         )
     except Exception as exc:
+        raw_error = str(exc)
         ambiguous = _parse_ambiguous_meridiem_error(str(exc))
         if ambiguous is not None:
             field_name, raw_value = ambiguous
@@ -126,13 +164,45 @@ def add_calendar_event(
                     "title": clean_title,
                     "subject": clean_subject,
                     "invitees": list(clean_invitees),
-                    "start_at": start_at.strip(),
-                    "end_at": end_at.strip() if end_at else None,
-                    "person_name": person_name.strip() if person_name else None,
+                    "start_at": clean_start_at,
+                    "end_at": clean_end_at,
+                    "person_name": clean_person_name,
                 },
                 "ambiguous_time_field": field_name,
                 "ambiguous_time_value": raw_value,
             }
+
+        invalid_time_field = _parse_invalid_datetime_error(raw_error)
+        if invalid_time_field == "start_at":
+            return _needs_input_response(
+                "I could not read the start date/time. Please restate it "
+                "(for example `2026-03-20 14:30` or `tomorrow at 6pm`).",
+                ["start_at"],
+                message="I can create that calendar event, but I need one quick clarification.",
+            )
+        if invalid_time_field == "end_at":
+            return _needs_input_response(
+                "How long is the meeting? You can say `1 hour`, `90 minutes`, "
+                "or an end time like `7pm`.",
+                ["end_at"],
+                message="I can create that calendar event, but I need one quick clarification.",
+            )
+        if invalid_time_field == "end_after_start":
+            return _needs_input_response(
+                "That end time is before the start. How long is the meeting? "
+                "You can also give a new end time like `7pm`.",
+                ["end_at"],
+                message="I can create that calendar event, but I need one quick clarification.",
+            )
+
+        if raw_error.lower().startswith("unknown invitee name(s):"):
+            return _needs_input_response(
+                "I could not match one or more invitees. Please provide invitees again "
+                "(comma-separated emails or configured names).",
+                ["invitees"],
+                message="I can create that calendar event, but I need one quick clarification.",
+            )
+
         return {"status": "error", "message": _friendly_calendar_error(exc)}
 
 
@@ -194,12 +264,14 @@ def _resolve_calendar_people(person_name: str | None) -> list[str]:
     configured_people = [binding.person_name for binding in config.calendar.people if binding.person_name]
 
     if person_name and person_name.strip():
-        target = person_name.strip()
-        target_lower = target.lower()
-        for configured in configured_people:
-            if configured.strip().lower() == target_lower:
-                return [configured]
-        return [target]
+        binding = find_google_calendar_binding(config, person_name)
+        if binding is not None:
+            return [binding.person_name]
+
+        normalized_target = normalize_google_person_name(person_name)
+        if normalized_target:
+            return [normalized_target]
+        return [person_name.strip()]
 
     return configured_people
 
@@ -279,6 +351,17 @@ def _friendly_calendar_error(exc: Exception) -> str:
             "Please re-authorize with calendar write scope and try again."
         )
     return raw
+
+
+def _parse_invalid_datetime_error(raw_message: str) -> str | None:
+    lowered = raw_message.lower()
+    if "invalid start date/time" in lowered:
+        return "start_at"
+    if "invalid end date/time" in lowered:
+        return "end_at"
+    if "end date/time must be after start date/time" in lowered:
+        return "end_after_start"
+    return None
 
 
 def _parse_ambiguous_meridiem_error(raw_message: str) -> tuple[str, str] | None:

@@ -42,6 +42,14 @@ class Settings(BaseModel):
         "GOOGLE_PERMISSIONS_PATH",
         "permissions/google_permissions.yaml",
     )
+    intent_classifier_path: str = os.getenv(
+        "INTENT_CLASSIFIER_PATH",
+        "permissions/task_intents.yaml",
+    )
+    function_intents_path: str = os.getenv(
+        "FUNCTION_INTENTS_PATH",
+        "calandar_list_functions.json",
+    )
     local_model_url: str = os.getenv("LOCAL_MODEL_URL", "http://127.0.0.1:11434")
     local_nlu_enabled: bool = _env_bool("LOCAL_NLU_ENABLED", True)
     local_nlu_model: str = os.getenv("LOCAL_NLU_MODEL", "qwen2.5:3b")

@@ -25,6 +25,7 @@ python scripts/run_jarvis_stack.py
 Open:
 - API docs: `http://127.0.0.1:8000/docs`
 - Health check: `http://127.0.0.1:8000/health`
+- Voice test page: `http://127.0.0.1:8000/voice`
 
 ## Discord milestone 1
 1. Set these values in `.env`:
@@ -52,6 +53,7 @@ Use YAML for readable integration policy and .env for secrets.
 Files:
 - [permissions/discord_permissions.yaml](permissions/discord_permissions.yaml)
 - [permissions/google_permissions.yaml](permissions/google_permissions.yaml)
+- [permissions/task_intents.yaml](permissions/task_intents.yaml)
 
 Google notes:
 - Gmail and Calendar support multi-account entries via `accounts`.
@@ -60,10 +62,13 @@ Google notes:
 - Lists persist in local SQLite.
 - Calendar and Gmail data are live-read from Google APIs (not persisted locally by default).
 - Optional local NLU fallback can parse fuzzy calendar command text via Ollama.
+- Lightweight intent classification rules live in `permissions/task_intents.yaml` and are loaded at startup.
 
 Validate config:
 - `python scripts/validate_permissions.py`
-- Discord command reference: `docs/jarvis_discord_commands.md`
+- Regex command references:
+  - `docs/regex commands/tasks_lists.md`
+  - `docs/regex commands/calandars.md`
 
 Google Calendar live read:
 1. Fill `.env` Google OAuth values:

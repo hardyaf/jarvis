@@ -179,6 +179,8 @@ Phase 2 moves from "desktop experiment" to "usable in the house".
 - wake-word or push-to-talk gating
 - no passive transcription by default
 - per-user or per-profile behavior rules
+- per-user language adaptation packs (preferred phrasing, shorthand, clarification style)
+- profile-scoped synonym maps for command interpretation (for example calendar/list/device wording)
 - clear cloud/local routing rules
 
 ## What phase 2 proves
@@ -225,9 +227,11 @@ Routes requests to:
 - optional vector search later
 - logs
 - profiles
+- profile customization records (tone, defaults, phrase preferences)
 - preferences
 - rules
 - device registry
+- human-editable synonym/alias config files for routing and tool mapping
 
 ### Provider layer
 - local provider
