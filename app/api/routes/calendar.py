@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.tools.calendar.service import get_calendar_summary
+from app.tools.tool_backend_adapter import get_calendar_summary
 
 router = APIRouter(prefix="/calendar", tags=["calendar"])
 

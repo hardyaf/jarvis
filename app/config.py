@@ -54,6 +54,11 @@ class Settings(BaseModel):
     local_nlu_enabled: bool = _env_bool("LOCAL_NLU_ENABLED", True)
     local_nlu_model: str = os.getenv("LOCAL_NLU_MODEL", "qwen2.5:3b")
     local_nlu_timeout_seconds: int = int(os.getenv("LOCAL_NLU_TIMEOUT_SECONDS", "20"))
+    lists_backend: str = os.getenv("LISTS_BACKEND", "jarvis")
+    calendar_backend: str = os.getenv("CALENDAR_BACKEND", "jarvis")
+    moltbot_bridge_url: str = os.getenv("MOLTBOT_BRIDGE_URL", "")
+    moltbot_bridge_token: str = os.getenv("MOLTBOT_BRIDGE_TOKEN", "")
+    moltbot_bridge_timeout_seconds: int = int(os.getenv("MOLTBOT_BRIDGE_TIMEOUT_SECONDS", "20"))
 
 settings = Settings()
 

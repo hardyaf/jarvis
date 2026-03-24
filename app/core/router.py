@@ -19,16 +19,18 @@ from app.schemas.api import AskRequest
 from app.services.nlu.local_intent_nlu import infer_family_intent_via_local_nlu
 from app.services.nlu.local_calendar_nlu import extract_calendar_fields_via_local_nlu
 from app.services.nlu.local_list_nlu import extract_list_fields_via_local_nlu
-from app.tools.lists.service import (
+from app.tools.tool_backend_adapter import (
     add_list_item,
+    add_calendar_event,
     clear_list_items,
     delete_list,
+    get_calendar_summary,
+    get_calendar_view,
     get_list_items,
     mark_list_item_complete,
     mark_list_item_open,
     remove_list_item,
 )
-from app.tools.calendar.service import add_calendar_event, get_calendar_summary, get_calendar_view
 from app.tools.recipes.service import find_recipes_by_ingredients
 
 

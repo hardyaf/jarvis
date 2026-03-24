@@ -1,0 +1,4 @@
+
+> openclaw@2026.3.14 openclaw C:\Users\afhar\Desktop\Jarvis\jarvis\moltbot
+> node scripts/run-node.mjs "gateway" "--port" "18789" "--verbose"
+

@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from app.schemas.api import AddListItemRequest
-from app.tools.lists.service import add_list_item, get_list_items
+from app.tools.tool_backend_adapter import add_list_item, get_list_items
 
 router = APIRouter(prefix="/lists", tags=["lists"])
 

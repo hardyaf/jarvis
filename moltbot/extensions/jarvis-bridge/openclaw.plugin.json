@@ -1,0 +1,23 @@
+{
+  "id": "jarvis-bridge",
+  "name": "Jarvis Bridge",
+  "description": "Expose Jarvis list/calendar tools through OpenClaw.",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "baseUrl": {
+        "type": "string",
+        "description": "Base URL for the Jarvis API (for example http://127.0.0.1:8000)."
+      },
+      "timeoutMs": {
+        "type": "number",
+        "description": "HTTP timeout in milliseconds for bridge requests."
+      },
+      "authToken": {
+        "type": "string",
+        "description": "Optional bearer token sent to Jarvis bridge endpoint."
+      }
+    }
+  }
+}

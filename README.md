@@ -105,6 +105,22 @@ Always-on stack launcher:
    - `python scripts/run_jarvis_stack.py --discord`
    - `python scripts/run_jarvis_stack.py --no-ollama-autostart`
 
+## Moltbot Merge Adapter Mode
+List and calendar calls now route through an adapter layer so we can switch implementations per subsystem.
+
+Default (no change from current behavior):
+- `LISTS_BACKEND=jarvis`
+- `CALENDAR_BACKEND=jarvis`
+
+When you are ready to test Moltbot-backed tools:
+1. Set in `.env`:
+   - `LISTS_BACKEND=moltbot`
+   - `CALENDAR_BACKEND=moltbot`
+   - `MOLTBOT_BRIDGE_URL=<your bridge base url>`
+   - Optional: `MOLTBOT_BRIDGE_TOKEN=<token>`
+2. Keep existing `.env` + permissions YAML files for Discord/Google as-is.
+3. Run parity tests before and after switching backend.
+
 ## Project structure
 See the `/docs` folder for architecture, phases, and DB notes.
 
